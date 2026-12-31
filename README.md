@@ -1,120 +1,100 @@
-# Happy New Year: a ZX81 hi-res firework demo
+# ZX81 Christmas Tree Demo (WRX hi-res, Chroma 81 aware)
 
-A machine code demo for the Sinclair ZX81. It shows "Happy" above "New Year!" in
-256x192 WRX hi-res graphics while random fireworks climb, burst and fade behind
-the words. If a Chroma 81 interface is found, it runs in colour.
+A festive demo for the Sinclair ZX81, written in Z80 machine code.
 
-## Files
+(C) 2026 Simon Round (thedysk@gmail.com)
 
-| File | What it is |
-|---|---|
-| `NewYear.P` | The program, ready to load |
-| `NewYear.asm` | Full commented Z80 source |
-| `NewYear_preview.gif` | Preview of the colour version, captured from an emulator |
+## What it does
 
-## What you need
+- Switches the ZX81 into a full 256 x 192 WRX high-resolution display.
+- Draws a Christmas tree as a spiral wound round a cone, seen slightly from
+  above. The spiral loops get smaller towards the top and have gaps between
+  them. The front of each loop is drawn solid and the back dotted, with a
+  central trunk and a small tub at the base.
+- Hangs baubles under the front of the spiral and adds fairy lights that
+  blink at random. The star on top twinkles.
+- "Merry" appears above the tree and "Christmas" below it.
+- 36 snowflakes (dots and small crosses) fall at two speeds and drift
+  sideways.
+- **Chroma 81 support:** at start-up the program checks for a Chroma 81
+  interface. If one is found with colour switched on, it uses attribute
+  colour mode: blue sky, green tree, yellow star, coloured baubles, lights
+  that change colour as they blink, and a rainbow that sweeps across the text.
+  Without a Chroma 81 the demo runs as white on a black night sky.
 
-- A ZX81, or an emulator with WRX support
-- 16K of RAM at $4000-$7FFF that supports WRX hi-res
-- Optional: a Chroma 81 interface for colour
+The tree takes about 5 seconds to draw. After that the animation runs until
+the machine is reset.
 
-### Chroma 81 switches
+## Requirements
 
-| Switch | Setting |
-|---|---|
-| 6 (colour) | On, for colour |
-| 2 (WRX) | On, if Chroma 81 is supplying the RAM |
+- A ZX81 (or TS1000) with a **WRX-capable 16K RAM pack**. A Chroma 81 with
+  its WRX switch on also works.
+- Optional: a Chroma 81 interface with colour enabled.
+- 50 Hz and 60 Hz machines both work.
 
-In an emulator, turn on WRX hi-res and 16K RAM, plus Chroma 81 if you want colour.
+### EightyOne emulator settings
 
-## Running it
+- Machine: ZX81, 16K (or 32K) RAM
+- High resolution: **WRX**
+- Colour: **Chroma** for the colour version, or disabled for mono
+
+## Loading
+
+Load `xmas.p` as normal (`LOAD ""`). It runs automatically.
+
+The BASIC program is:
 
 ```
-LOAD "NEWYEAR"
+1 REM <machine code>
+10 REM (C) 2026 SIMON ROUND (THEDYSK AT GMAIL.COM)
+20 RAND USR VAL "16514"
 ```
 
-Use whatever command your loader needs. The program starts by itself after
-loading, with a short pause while it sets up the screen.
-
-| Key | Action |
-|---|---|
-| SPACE (BREAK) | Return to BASIC |
-
-To start it again from BASIC, enter `RUN 2` or `RAND USR 16514`.
-
-## Colour and black and white
-
-| | With Chroma 81 | Without |
-|---|---|---|
-| Words | A colour for each letter | White |
-| Fireworks | Flash white, then fade through dimmer colours | White |
-| Background | Black | Black |
-| Border | Black | White (a plain ZX81 cannot change it) |
-
-Fireworks fade in both versions by shrinking, twinkling and going out.
+The ZX81 has no `@` character, so the e-mail address uses the `AT` keyword.
 
 ## Building from source
 
-The source assembles with [pasmo](https://pasmo.speccy.org/) and needs no other files:
+You need Python 3 and Pillow. The text is rendered from the Lora Bold Italic
+font; its path is set in `text_bitmap()` in `build.py`.
 
 ```
-pasmo --bin NewYear.asm NewYear.P
+python3 build.py
 ```
 
-The output is a complete `.P` file, including the system variables and the BASIC
-line that starts the code.
+This produces:
 
-### Things to change
+| File       | Contents                                         |
+|------------|--------------------------------------------------|
+| `xmas.asm` | Full generated source (constants + code + data)  |
+| `xmas.bin` | Assembled machine code (loads at 16514)          |
+| `xmas.lst` | Assembly listing                                 |
+| `xmas.sym` | Symbol table                                     |
+| `xmas.p`   | The ZX81 program file                            |
 
-| Where | What it does |
-|---|---|
-| `HDELAY` | Horizontal picture position. Each step is about 26 dots |
-| `PHASES` | How sparks shrink, twinkle and dim over time |
-| `ENDTIME` | How long a burst lasts, in animation steps |
-| `FADE` | Firework colours |
-| `SLOTINI` | Delay before each of the four fireworks first launches |
-| `PATTERNS` | The eight burst shapes: 24 pairs of signed x, y speeds each |
-| `COLTAB` | Letter colours, one byte per character column, for each line of text |
+`zasm.py` is a small two-pass Z80 assembler written for this project. It uses
+standard Zilog mnemonics.
 
-The lettering is stored as a compressed picture (`PACKED`), so the words cannot be
-changed by editing text in the source.
+## Source files
 
-## How it works
+| File          | Purpose                                                      |
+|---------------|--------------------------------------------------------------|
+| `core.asm`    | Hand-written Z80 code: display drivers, drawing, animation   |
+| `build.py`    | Generates data tables, assembles, and writes `xmas.p`        |
+| `zasm.py`     | Z80 assembler                                                |
+| `checkasm.py` | Cross-checks the assembler output against a disassembler     |
+| `zx81emu.py`  | Minimal ZX81 + WRX + Chroma 81 test model (not an emulator for general use) |
+| `runtest.py`  | Runs the demo in the test model and saves a screenshot       |
+| `gif.py`      | Measures timings and records an animated GIF preview         |
+| `leak.py`     | Checks the snow leaves no stray pixels behind                |
+| `prof.py`     | Rough per-routine time profile                               |
+| `drvtime.py`  | Measures the display driver's timing (174 T to first byte, 207 T per line) |
 
-- **Display:** a WRX driver replaces the ROM's display routine through the IX
-  register. It is 192 unrolled lines of exactly 207 T-states, each showing 32 bytes
-  of the hi-res screen.
-- **Finding Chroma 81:** the program reads port $7FEF, where bit 5 is low if colour
-  is available. It then checks that there is separate RAM at $C000 and above before
-  using it.
-- **Colour:** Chroma's attribute mode gives one ink and paper colour to each 8x8
-  cell. Cells containing lettering are marked, and fireworks never recolour them.
-- **Protecting the words:** a spark lights only dots that are blank and notes which
-  ones it lit. Only those dots are erased later, so the lettering is never touched.
-- **Fireworks:** up to four at once, with 24 sparks each. Movement uses 8.8 fixed
-  point numbers with gravity and air drag.
-
-### Memory map
-
-| Address | Use |
-|---|---|
-| $4009 | System variables, program and data |
-| $4E00 | Generated display code |
-| $5600 | Screen and attribute address tables |
-| $5A00 | Line buffers |
-| $6000 | Hi-res screen (6144 bytes) |
-| $7800 | Spark records |
-| $7E00-$7FFF | Machine stack |
-| $DA00 | Colour attributes (Chroma 81 only) |
-
-## Testing
-
-Tested in the ZEsarUX emulator with and without Chroma 81. It has not been tested
-on a real ZX81.
-
-The animation runs at about 18 updates a second on a 50Hz machine. A 60Hz machine
-will be slower, because it has less time between frames.
+The test scripts need the `z80` Python package (`pip install z80`) and a ZX81
+ROM image saved as `zx81.rom` in the project folder (not included).
 
 ## Credits
 
-The lettering is drawn from the Poppins Bold typeface (SIL Open Font License).
+The display driver is original code written for this demo. It uses the WRX
+hi-res technique devised by Wilf Rigter: the RAM pack supplies pixel data
+during the Z80's refresh cycle. Chroma 81 port and attribute details are from
+Paul Farrow's Chroma 81 technical description.
